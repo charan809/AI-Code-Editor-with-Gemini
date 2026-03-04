@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Code Editor</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+</head>
+<body>
+
+<h2>Welcome {{username}}</h2>
+
+<select id="language" onchange="changeLanguage()">
+    <option value="python">Python</option>
+    <option value="javascript">JavaScript</option>
+</select>
+
+<div id="editor" style="height:400px;border:1px solid #444;"></div>
+
+<br>
+
+<button onclick="runCode()">Run</button>
+<button onclick="saveCode()">Save</button>
+<button onclick="analyzeAI()">Analyze AI</button>
+<button onclick="logout()">Logout</button>
+
+<h3>Output</h3>
+<pre id="output"></pre>
+
+<h3>AI Suggestions</h3>
+<pre id="ai"></pre>
+
+<script>
+require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' }});
+
+let editor;
+
+require(["vs/editor/editor.main"], function () {
+    editor = monaco.editor.create(document.getElementById("editor"), {
+        value: "# Write your code here",
+        language: "python",
+        theme: "vs-dark",
+        automaticLayout: true
+    });
+});
+
+function changeLanguage() {
+    const lang = document.getElementById("language").value;
+    monaco.editor.setModelLanguage(editor.getModel(), lang);
+}
+
+function runCode() {
+    fetch("/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            code: editor.getValue(),
+            language: document.getElementById("language").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("output").innerText = data.output;
+    });
+}
+
+function saveCode() {
+    fetch("/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            code: editor.getValue(),
+            language: document.getElementById("language").value
+        })
+    })
+    .then(res => res.json())
+    .then(() => alert("Saved Successfully"));
+}
+
+function analyzeAI() {
+    fetch("/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            code: editor.getValue()
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("ai").innerText = data.result;
+    });
+}
+
+function logout() {
+    window.location.href = "/logout";
+}
+</script>
+
+</body>
+</html>
